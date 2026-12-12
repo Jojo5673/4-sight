@@ -5,7 +5,7 @@ if __name__ == '__main__':
     #thats up to 7 library imports, game screens, game loops running simulatenously for no reason as well (no bueno)
 
 
-    from ai import AI
+    from ai import AggressiveAI, DefensiveAI
     from board import Board
     from concurrent.futures import ThreadPoolExecutor
     from multiprocessing import freeze_support
@@ -38,7 +38,9 @@ if __name__ == '__main__':
     person = utility.circle_crop_image(pygame.image.load(utility.resource_path("assets/you.png")).convert_alpha())
 
     gb = Board()
-    ai = AI(gb)
+    AI_TYPE = DefensiveAI   
+    #AI_TYPE = AggressiveAI 
+    ai = AI_TYPE(gb)
     working_depth = None #this controls how far into the future the ai looks
 
     #this part is to run get the ai's moves asynchronously without blocking the game loop

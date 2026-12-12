@@ -3,9 +3,6 @@ import settings
 
 #turn alternates between 0 and 1
 #pieces on the board are turn + 1
-# (yes this is a confusing system that could have easily been made consistent)
-# (yes there are dozens of methods to make this consistent and i didnt think of any when i started this part months ago)
-# (yes im too lazy to change it)
 
 class Board:
     def __init__(self):
