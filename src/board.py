@@ -1,6 +1,5 @@
 import random, numpy as np
 import settings
-
 #turn alternates between 0 and 1
 #pieces on the board are turn + 1
 
@@ -10,6 +9,7 @@ class Board:
         self.screen_dims = settings.SCREEN_DIMS
         self.board =  np.zeros((self.height, self.width))
         self.game_over = False
+        self.winner = None        # 0 or 1 once someone wins, None if no winner yet
         self.turn = random.choice((0, 1))
         self.msg = "Your turn" if self.turn == 0 else "Bot's turn"
 
@@ -90,24 +90,23 @@ class Board:
         return moves
 
     def advance_turn(self, selection):
-        #players are stored as 0 and 1, but outputted as 1 and 2
-        valid_moves = self.get_valid_moves()
-        if not valid_moves:
-            self.game_over = True
-            self.msg = "Draw" #ends the game when you draw
-        drop = self.drop_piece(selection, self.turn) #stores the position of the dropped piece
+        if self.game_over:
+            return False                       # ignore moves after the game ends
+        drop = self.drop_piece(selection, self.turn)
         if not drop:
-            print("invalid move") #if drop returns false the move is invalud
+            return False                       # full column: same player moves again
+        if self.check_win(self.turn + 1, drop):
+            self.winner = self.turn
+            self.game_over = True
+            self.msg = "You win" if self.turn == 0 else "You lose"
+        elif (self.board != 0).all():
+            self.game_over = True              # board full, no winner
+            self.msg = "Draw"
         else:
-            if self.check_win(self.turn + 1, drop): #checks every dropped piece for a winning move
-                self.msg = f"You win" if self.turn == 0 else f"You lose"
-                print(f"You win at {drop}" if self.turn == 0 else f"You lose at {drop}")
-                self.game_over = True #ends the game when you win or lose
-            else:
-                self.msg = "Your turn" if self.turn == 1 else "Bot's turn"
-            self.turn = (self.turn + 1) % 2 #cycles the turn between 0 and 1
+            self.msg = "Your turn" if self.turn == 1 else "Bot's turn"
+        self.turn = (self.turn + 1) % 2
         return drop
-
+    
     def return_game_over(self):
         return self.game_over
 
