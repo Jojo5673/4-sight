@@ -3,16 +3,19 @@ import settings
 from multiprocessing import Pool
 from numpy.lib.stride_tricks import sliding_window_view
 
+WIN_SCORE = 1_000_000   #a high win score which makes AI want to win immediately
 
-def score_column(args):
+def score_column(args): #score one possible first move on its own board copy (runs in a worker process)
     #each worker gets a separate board copy and evaluates one possible first move
     board, piece, col, depth, ai_type = args
     ai = ai_type(board)
     pos = ai.gb.drop_piece(col, piece)
-    score = ai.evaluate(piece, depth, -math.inf, math.inf)
+    if ai.gb.check_win(piece + 1, pos):
+        score = WIN_SCORE + depth                  # immediate win
+    else:
+        score = -ai.negamax(1 - piece, max(depth, 1) - 1, -math.inf, math.inf)
     ai.gb.undo(pos)
     return col, score
-
 
 class AI:
     def __init__(self, board):
@@ -36,6 +39,10 @@ class AI:
 
     def get_move(self, piece):
         valid_moves = self.get_ordered_moves(piece)
+        if not valid_moves:
+            return None                      #no legal moves (board full), nothing to choose
+        if len(valid_moves) == 1:
+            return valid_moves[0]            #only one choice, skip the process pool
         #score each possible first move in parallel, using a separate board copy for each worker
         args = [
             (copy.deepcopy(self.gb), piece, col, self.depth, type(self))
@@ -43,10 +50,12 @@ class AI:
         ]
         with Pool(processes=min(len(valid_moves), os.cpu_count())) as pool:
             results = pool.map(score_column, args)
-        #randomly break ties so the ai does not always choose the same equally scored move
-        best_col, best_score = max(results, key=lambda x: (x[1], random.randint(0,7)))
-        return best_col
+        #find the highest score, then randomly pick among all columns that tied for it
+        best_score = max(score for col, score in results)
+        best_cols = [col for col, score in results if score == best_score]
+        return random.choice(best_cols)
 
+        """
     def evaluate(self, piece, depth, alpha, beta):
         #score the current board from this player's perspective
         player_score = self.score_position(piece)
@@ -68,7 +77,28 @@ class AI:
             if beta <= alpha:
                 break
         #subtract the opponent's best response so risky moves score lower
-        return player_score - best_opp_score
+        return player_score - best_opp_score """
+
+    def negamax(self, piece, depth, alpha, beta):
+        """Value of the position for `piece`, who is TO MOVE."""
+        moves = self.get_ordered_moves(piece)
+        if not moves:
+            return 0                                   # full board = draw
+        if depth == 0:
+            return self.score_position(piece)          # heuristic at the leaf
+        best = -math.inf
+        for col in moves:
+            pos = self.gb.drop_piece(col, piece)
+            if self.gb.check_win(piece + 1, pos):
+                score = WIN_SCORE + depth              # sooner win = bigger score
+            else:
+                score = -self.negamax(1 - piece, depth - 1, -beta, -alpha)
+            self.gb.undo(pos)
+            best = max(best, score)
+            alpha = max(alpha, best)
+            if alpha >= beta:
+                break                                  # cut-off
+        return best
 
     def get_windows(self):
         #collect every group of four horizontally, vertically, and along both diagonals
@@ -154,3 +184,14 @@ class DefensiveAI(AI):
             + winning_moves * 2000 #never overlook an immediate win
             + opponent_winning_moves * -2500 #prioritize stopping an immediate loss
         )
+class RandomAI(AI): #baseline opponent: plays any legal column at random
+    #baseline opponent: plays any legal column at random
+    def get_move(self, piece):
+        moves = self.gb.get_valid_moves()
+        return random.choice(moves) if moves else None
+
+    def score_position(self, piece):
+        return 0
+
+#the menu and any match scripts read from this, so adding a bot is one line
+BOTS = {"Random": RandomAI, "Aggressive": AggressiveAI, "Defensive": DefensiveAI}
