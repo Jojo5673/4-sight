@@ -21,6 +21,8 @@ class AI:
     def __init__(self, board):
         self.gb = board
         self.depth = 3 #how many future moves the search considers
+        self.prune = True #set it false for the no pruning baseline
+        self.nodes = 0 #counts the positions searched
 
     def get_check_pos(self, col):
         c = 0
@@ -55,32 +57,9 @@ class AI:
         best_cols = [col for col, score in results if score == best_score]
         return random.choice(best_cols)
 
-        """
-    def evaluate(self, piece, depth, alpha, beta):
-        #score the current board from this player's perspective
-        player_score = self.score_position(piece)
-        if depth == 0 or self.gb.return_game_over():
-            return player_score #stop searching at the depth limit or when the game is over
-
-        opp_piece = 1 - piece
-        best_opp_score = -math.inf
-        valid_moves = self.get_ordered_moves(piece)
-        for col in valid_moves:
-            #try each opponent response and keep the best score they could achieve
-            pos = self.gb.drop_piece(col, opp_piece)
-            score = self.evaluate(opp_piece, depth - 1, -beta, -alpha)
-            if score > best_opp_score:
-                best_opp_score = score
-            self.gb.undo(pos)
-            #update alpha and stop searching once this branch cannot improve the result
-            alpha = max(alpha, best_opp_score)
-            if beta <= alpha:
-                break
-        #subtract the opponent's best response so risky moves score lower
-        return player_score - best_opp_score """
-
     def negamax(self, piece, depth, alpha, beta):
         """Value of the position for `piece`, who is TO MOVE."""
+        self.nodes += 1
         moves = self.get_ordered_moves(piece)
         if not moves:
             return 0                                   # full board = draw
@@ -96,7 +75,7 @@ class AI:
             self.gb.undo(pos)
             best = max(best, score)
             alpha = max(alpha, best)
-            if alpha >= beta:
+            if self.prune and alpha >= beta:
                 break                                  # cut-off
         return best
 
@@ -165,7 +144,6 @@ class AggressiveAI(AI):
             + winning_moves * 2000 #take an immediate win when available
             + opponent_winning_moves * -1500 #avoid leaving an immediate reply
         )
-
 
 class DefensiveAI(AI):
     def score_position(self, piece):

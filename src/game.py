@@ -17,7 +17,7 @@ if __name__ == '__main__':
 
     #globals
     pygame.init()
-    pygame.display.set_caption("Connect 4")
+    pygame.display.set_caption("4Sight")
     clock = pygame.time.Clock()
     screen = pygame.display.set_mode((settings.SCREEN_DIMS))
     game_active = False

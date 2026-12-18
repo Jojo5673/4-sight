@@ -1,0 +1,29 @@
+PRUNING
+depth,same score,nodes (prune),nodes (no prune),sec (prune),sec (no prune),nodes saved
+2,True,21,57,0.0,0.02,63%
+3,True,76,400,0.02,0.1,81%
+4,True,283,2801,0.08,1.26,90%
+
+TESTS
+bot,depth,test,passed
+Aggressive,0,Win in 1,10/10
+Aggressive,0,Block in 1,10/10
+Aggressive,0,Stop open two (trap),0/10
+Aggressive,4,Win in 1,10/10
+Aggressive,4,Block in 1,10/10
+Aggressive,4,Stop open two (trap),10/10
+Defensive,0,Win in 1,10/10
+Defensive,0,Block in 1,10/10
+Defensive,0,Stop open two (trap),0/10
+Defensive,4,Win in 1,10/10
+Defensive,4,Block in 1,10/10
+Defensive,4,Stop open two (trap),10/10
+
+MATCHUPS
+Match,Depth,Games,Wins,Losses,Draws,Win Rate,Average Time Per Move,Longest Time Per Move,Winner
+Aggressive vs Defensive,0,50,43,7,0,86%,0.007,0.028,Aggressive
+Aggressive vs Random,0,50,50,0,0,100%,0.008,0.033,Aggressive
+Defensive vs Random,0,50,50,0,0,100%,0.007,0.027,Defensive
+Aggressive vs Defensive,4,50,23,27,0,46%,0.853,7.193,Defensive
+Aggressive vs Random,4,50,50,0,0,100%,1.494,7.08,Aggressive
+Defensive vs Random,4,50,50,0,0,100%,1.225,6.832,Defensive
